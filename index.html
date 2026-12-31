@@ -40,12 +40,17 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 32px}
 </header>
 <main>
 <input id="q" type="search" placeholder="搜尋代號或名稱，例如 8299、群聯">
+<nav id="pager" style="display:flex;gap:8px;align-items:center;margin:0 0 14px">
+<button id="prev" style="flex:0 0 auto;padding:9px 14px;border-radius:10px;border:1px solid #33373f;background:#1a1d23;color:#e8eaed;font-size:14px">← 前一天</button>
+<select id="datesel" style="flex:1;padding:9px;border-radius:10px;border:1px solid #33373f;background:#1a1d23;color:#e8eaed;font-size:14px"></select>
+<button id="next" style="flex:0 0 auto;padding:9px 14px;border-radius:10px;border:1px solid #33373f;background:#1a1d23;color:#e8eaed;font-size:14px">後一天 →</button>
+</nav>
 <div id="list"></div>
 </main>
 <footer class="muted">分析為當日判斷、非獲利保證，投資決策與部位大小請自行評估。</footer>
 <script>
 const FIELDS=[["marketOverview","大盤概況"],["strongSectors","強勢族群"],["watchlist","直接關注名單"],["excluded","排除名單"],["conclusion","操作結論"],["qa","AI 問答"],["notes","備註"]];
-let DATA=[];
+let DATA=[];let PAGE=0;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function hl(text,q){
   const t=esc(text); if(!q) return t;
@@ -80,7 +85,20 @@ function qaHtml(text,q){
 }
 function render(q=""){
   const list=document.getElementById("list");
-  const items=DATA.filter(a=>!q||JSON.stringify(a).toLowerCase().includes(q.toLowerCase()));
+  const pager=document.getElementById("pager");
+  let items;
+  if(q){ items=DATA.filter(a=>JSON.stringify(a).toLowerCase().includes(q.toLowerCase())); pager.style.display="none"; }
+  else{
+    pager.style.display="flex";
+    PAGE=Math.max(0,Math.min(PAGE,DATA.length-1));
+    items=DATA.length?[DATA[PAGE]]:[];
+    const sel=document.getElementById("datesel");
+    sel.innerHTML=DATA.map((a,i)=>`<option value="${i}"${i===PAGE?" selected":""}>${esc(a.date)}${i===0?"（最新）":""}</option>`).join("");
+    document.getElementById("prev").disabled=PAGE>=DATA.length-1;
+    document.getElementById("next").disabled=PAGE<=0;
+    document.getElementById("prev").style.opacity=PAGE>=DATA.length-1?.4:1;
+    document.getElementById("next").style.opacity=PAGE<=0?.4:1;
+  }
   list.innerHTML=items.length?items.map(a=>`
     <article class="card">
       <div class="date">${esc(a.date)}</div>
@@ -94,6 +112,9 @@ fetch("data.json?t="+Date.now()).then(r=>r.json()).then(d=>{
   render();
 }).catch(()=>{document.getElementById("updated").textContent="資料載入失敗，請稍後重新整理。";});
 document.getElementById("q").addEventListener("input",e=>render(e.target.value.trim()));
+document.getElementById("prev").addEventListener("click",()=>{PAGE++;render();window.scrollTo({top:0});});
+document.getElementById("next").addEventListener("click",()=>{PAGE--;render();window.scrollTo({top:0});});
+document.getElementById("datesel").addEventListener("change",e=>{PAGE=+e.target.value;render();window.scrollTo({top:0});});
 </script>
 </body>
 </html>
