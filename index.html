@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每日股市分析</title>
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f7f9;color:#1a1d21}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#e8eaed}.card{background:#1e2126!important;border-color:#33373f!important}input{background:#1e2126;color:#e8eaed;border-color:#33373f!important}.muted{color:#9aa3ad!important}}
+header{padding:20px 16px 8px;max-width:760px;margin:0 auto}
+h1{font-size:24px;margin:0 0 4px}
+.muted{color:#6b7280;font-size:13px}
+main{max-width:760px;margin:0 auto;padding:8px 16px 40px}
+input{width:100%;padding:10px 12px;border:1px solid #d5d9e0;border-radius:10px;font-size:15px;margin:8px 0 16px}
+.card{background:#fff;border:1px solid #e3e6eb;border-radius:14px;padding:16px;margin-bottom:14px}
+.date{font-size:13px;color:#6b7280}
+.title{font-size:18px;font-weight:700;margin:2px 0 10px}
+h3{font-size:14px;margin:14px 0 4px;color:#2563eb}
+p{margin:0;line-height:1.65;font-size:15px;white-space:pre-wrap}
+mark{background:#fde68a;color:inherit;padding:0 1px;border-radius:2px}
+footer{max-width:760px;margin:0 auto;padding:0 16px 32px}
+</style>
+</head>
+<body>
+<header>
+<h1>每日股市分析</h1>
+<div class="muted" id="updated">載入中…</div>
+</header>
+<main>
+<input id="q" type="search" placeholder="搜尋代號或名稱，例如 8299、群聯">
+<div id="list"></div>
+</main>
+<footer class="muted">分析為當日判斷、非獲利保證，投資決策與部位大小請自行評估。</footer>
+<script>
+const FIELDS=[["marketOverview","大盤概況"],["strongSectors","強勢族群"],["watchlist","直接關注名單"],["excluded","排除名單"],["conclusion","操作結論"],["notes","備註"]];
+let DATA=[];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function hl(text,q){
+  const t=esc(text); if(!q) return t;
+  const i=t.toLowerCase().indexOf(q.toLowerCase());
+  if(i<0) return t;
+  return t.slice(0,i)+"<mark>"+t.slice(i,i+q.length)+"</mark>"+t.slice(i+q.length);
+}
+function render(q=""){
+  const list=document.getElementById("list");
+  const items=DATA.filter(a=>!q||JSON.stringify(a).toLowerCase().includes(q.toLowerCase()));
+  list.innerHTML=items.length?items.map(a=>`
+    <article class="card">
+      <div class="date">${esc(a.date)}</div>
+      <div class="title">${hl(a.title,q)}</div>
+      ${FIELDS.filter(([k])=>a[k]).map(([k,label])=>`<h3>${label}</h3><p>${hl(a[k],q)}</p>`).join("")}
+    </article>`).join(""):'<p class="muted">找不到符合的分析。</p>';
+}
+fetch("data.json?t="+Date.now()).then(r=>r.json()).then(d=>{
+  DATA=(d.analyses||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById("updated").textContent="最後更新："+(d.updatedAt||"—")+"（台北時間）・共 "+DATA.length+" 筆";
+  render();
+}).catch(()=>{document.getElementById("updated").textContent="資料載入失敗，請稍後重新整理。";});
+document.getElementById("q").addEventListener("input",e=>render(e.target.value.trim()));
+</script>
+</body>
+</html>
