@@ -5,21 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>每日股市分析</title>
 <style>
-:root{color-scheme:light dark}
+:root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f7f9;color:#1a1d21}
-@media(prefers-color-scheme:dark){body{background:#14161a;color:#e8eaed}.card{background:#1e2126!important;border-color:#33373f!important}input{background:#1e2126;color:#e8eaed;border-color:#33373f!important}.muted{color:#9aa3ad!important}}
+body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e8eaed}
 header{padding:20px 16px 8px;max-width:760px;margin:0 auto}
 h1{font-size:24px;margin:0 0 4px}
-.muted{color:#6b7280;font-size:13px}
+.muted{color:#9aa3ad;font-size:13px}
 main{max-width:760px;margin:0 auto;padding:8px 16px 40px}
-input{width:100%;padding:10px 12px;border:1px solid #d5d9e0;border-radius:10px;font-size:15px;margin:8px 0 16px}
-.card{background:#fff;border:1px solid #e3e6eb;border-radius:14px;padding:16px;margin-bottom:14px}
-.date{font-size:13px;color:#6b7280}
+input{width:100%;padding:10px 12px;border:1px solid #33373f;border-radius:10px;font-size:15px;margin:8px 0 16px;background:#1a1d23;color:#e8eaed}
+.card{background:#1a1d23;border:1px solid #2b2f37;border-radius:14px;padding:16px;margin-bottom:14px}
+.date{font-size:13px;color:#9aa3ad}
 .title{font-size:18px;font-weight:700;margin:2px 0 10px}
-h3{font-size:14px;margin:14px 0 4px;color:#2563eb}
+h3{font-size:14px;margin:16px 0 6px;color:#60a5fa}
 p{margin:0;line-height:1.65;font-size:15px;white-space:pre-wrap}
-mark{background:#fde68a;color:inherit;padding:0 1px;border-radius:2px}
+mark{background:#f59e0b;color:#111;padding:0 1px;border-radius:2px}
+.table-wrap{overflow-x:auto;border:1px solid #2b2f37;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+th,td{padding:9px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #262b33;line-height:1.55}
+th{background:#22262f;color:#c7cedb;font-size:13px;white-space:nowrap}
+tbody tr:nth-child(even){background:#171a20}
+tbody tr:last-child td{border-bottom:none}
+td.rank{color:#9aa3ad;width:32px}
+td.name{font-weight:700;white-space:nowrap}
+td.code{color:#60a5fa;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{margin-top:8px;color:#c7cedb}
 footer{max-width:760px;margin:0 auto;padding:0 16px 32px}
 </style>
 </head>
@@ -43,6 +52,24 @@ function hl(text,q){
   if(i<0) return t;
   return t.slice(0,i)+"<mark>"+t.slice(i,i+q.length)+"</mark>"+t.slice(i+q.length);
 }
+function watchlistHtml(text,q){
+  const raw=String(text||"").replace(/^[^：:]*[：:]/,"").trim();
+  const parts=raw.split(/(?=\d+\.\s)/).map(s=>s.trim()).filter(Boolean);
+  const rows=[]; let note="";
+  for(const part of parts){
+    const m=part.match(/^(\d+)\.\s*(\S+)\s+(\d{4,6}[A-Za-z]?)\s*(.*)$/s);
+    if(!m){ note+=(note?" ":"")+part; continue; }
+    let desc=m[4].replace(/[；;]\s*$/,"").trim();
+    const tail=desc.match(/^(.*?。)\s*([^。]*\d{4,6}[^。]*。?)$/s);
+    if(tail && /只看|不追|觀察/.test(tail[2])){ desc=tail[1]; note+=(note?" ":"")+tail[2]; }
+    rows.push({rank:m[1],name:m[2],code:m[3],desc});
+  }
+  if(!rows.length) return `<p>${hl(text,q)}</p>`;
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>名稱</th><th>代號</th><th>動能＋籌碼說明</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td class="rank">${esc(r.rank)}</td><td class="name">${hl(r.name,q)}</td><td class="code">${hl(r.code,q)}</td><td>${hl(r.desc,q)}</td></tr>`).join("")}</tbody>
+  </table></div>${note?`<p class="note">${hl(note,q)}</p>`:""}`;
+}
 function render(q=""){
   const list=document.getElementById("list");
   const items=DATA.filter(a=>!q||JSON.stringify(a).toLowerCase().includes(q.toLowerCase()));
@@ -50,7 +77,7 @@ function render(q=""){
     <article class="card">
       <div class="date">${esc(a.date)}</div>
       <div class="title">${hl(a.title,q)}</div>
-      ${FIELDS.filter(([k])=>a[k]).map(([k,label])=>`<h3>${label}</h3><p>${hl(a[k],q)}</p>`).join("")}
+      ${FIELDS.filter(([k])=>a[k]).map(([k,label])=>`<h3>${label}</h3>${k==="watchlist"?watchlistHtml(a[k],q):`<p>${hl(a[k],q)}</p>`}`).join("")}
     </article>`).join(""):'<p class="muted">找不到符合的分析。</p>';
 }
 fetch("data.json?t="+Date.now()).then(r=>r.json()).then(d=>{
